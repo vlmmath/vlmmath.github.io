@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VLM-Math | ICDAR 2026</title>
+    <meta name="description" content="VLM-Math: A diagnostic framework for evaluating whether Vision-Language Models truly understand handwritten mathematical documents. Accepted at ICDAR 2026.">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+
+    <style>
+        /* ============================================
+           ROOT & DESIGN TOKENS
+           ============================================ */
+        :root {
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+            --font-serif: 'Playfair Display', Georgia, serif;
+
+            --color-bg: #ffffff;
+            --color-bg-alt: #f7f8fa;
+            --color-bg-dark: #0f1117;
+            --color-surface: #ffffff;
+            --color-border: #e5e7eb;
+            --color-border-light: #f0f1f3;
+
+            --color-text: #1a1a2e;
+            --color-text-secondary: #64748b;
+            --color-text-muted: #94a3b8;
+
+            --color-primary: #2563eb;
+            --color-primary-light: #3b82f6;
+            --color-primary-dark: #1d4ed8;
+            --color-primary-bg: rgba(37, 99, 235, 0.06);
+            --color-primary-bg-hover: rgba(37, 99, 235, 0.12);
+
+            --color-accent: #7c3aed;
+            --color-success: #059669;
+            --color-warning: #d97706;
+            --color-danger: #dc2626;
+
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.06);
+            --shadow-lg: 0 12px 40px rgba(0,0,0,0.08);
+            --shadow-xl: 0 24px 60px rgba(0,0,0,0.1);
+
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 16px;
+            --radius-xl: 24px;
+
+            --max-width: 1080px;
+            --section-gap: 7rem;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+            --gradient-hero: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-text: linear-gradient(135deg, #1a1a2e 0%, #2563eb 50%, #7c3aed 100%);
+        }
+
+        /* ============================================
+           RESET & BASE
+           ============================================ */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--color-bg);
+            color: var(--color-text);
+            line-height: 1.7;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+        }
+
+        img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        a {
+            color: var(--color-primary);
+            text-decoration: none;
+            transition: color var(--transition);
+        }
+
+        a:hover {
+            color: var(--color-primary-dark);
+        }
+
+        /* ============================================
+           SCROLL ANIMATIONS
+           ============================================ */
+        .reveal {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity 0.7s ease, transform 0.7s ease;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .reveal-delay-1 { transition-delay: 0.1s; }
+        .reveal-delay-2 { transition-delay: 0.2s; }
+        .reveal-delay-3 { transition-delay: 0.3s; }
+
+        /* ============================================
+           NAVIGATION
+           ============================================ */
+        .site-nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+            transition: all var(--transition);
+        }
+
+        .nav-inner {
+            max-width: var(--max-width);
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 2px;
+            height: 56px;
+        }
+
+        .nav-link {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--color-text-secondary);
+            padding: 6px 14px;
+            border-radius: var(--radius-sm);
+            transition: all var(--transition);
+            letter-spacing: -0.01em;
+        }
+
+        .nav-link:hover {
+            color: var(--color-primary);
+            background: var(--color-primary-bg);
+            text-decoration: none;
+        }
+
+        .nav-link i {
+            margin-right: 5px;
+            font-size: 0.8rem;
+        }
+
+        /* ============================================
+           LAYOUT
+           ============================================ */
+        .page-container {
+            max-width: var(--max-width);
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        section {
+            margin-bottom: var(--section-gap);
+            position: relative;
+        }
+
+        /* ============================================
+           HERO / HEADER
+           ============================================ */
+        .hero {
+            text-align: center;
+            padding-top: 4rem;
+            padding-bottom: 2rem;
+            position: relative;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -56px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200vw;
+            height: 600px;
+            background: radial-gradient(ellipse at 50% 0%, rgba(37, 99, 235, 0.04) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .conference-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+            color: white;
+            padding: 6px 20px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 16px rgba(37, 99, 235, 0.25);
+        }
+
+        .conference-pill i {
+            font-size: 0.75rem;
+        }
+
+        .conf-logo-wrap {
+            margin-bottom: 2rem;
+        }
+
+        .conf-logo {
+            height: 64px;
+            width: auto;
+            margin: 0 auto;
+            object-fit: contain;
+        }
+
+        .hero-title {
+            font-family: var(--font-sans);
+            font-size: clamp(2.2rem, 5vw, 3.6rem);
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -0.03em;
+            color: var(--color-text);
+            margin-bottom: 0.5rem;
+        }
+
+        .hero-subtitle {
+            font-family: var(--font-serif);
+            font-style: italic;
+            font-size: clamp(1.1rem, 2.5vw, 1.6rem);
+            font-weight: 700;
+            background: var(--gradient-text);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 2.5rem;
+        }
+
+        /* Authors */
+        .author-list {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px 28px;
+            margin-bottom: 0.75rem;
+        }
+
+        .author-name {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--color-text);
+            position: relative;
+        }
+
+        .author-name a {
+            color: var(--color-text);
+            border-bottom: 1.5px solid transparent;
+            transition: all var(--transition);
+        }
+
+        .author-name a:hover {
+            color: var(--color-primary);
+            border-bottom-color: var(--color-primary);
+            text-decoration: none;
+        }
+
+        .affiliation {
+            font-size: 0.95rem;
+            color: var(--color-text-secondary);
+            font-weight: 400;
+            margin-bottom: 2rem;
+        }
+
+        /* Institution Logos */
+        .institution-logos {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 48px;
+            margin: 2.5rem 0;
+        }
+
+        .institution-logos img {
+            height: 56px;
+            width: auto;
+            object-fit: contain;
+            filter: grayscale(100%) opacity(0.55);
+            transition: all 0.4s ease;
+        }
+
+        .institution-logos img:hover {
+            filter: grayscale(0%) opacity(1);
+            transform: scale(1.05);
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 2rem 0;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 24px;
+            border-radius: 50px;
+            font-family: var(--font-sans);
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all var(--transition);
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-dark {
+            background: var(--color-bg-dark);
+            color: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .btn-dark:hover {
+            background: #1e293b;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+            text-decoration: none;
+        }
+
+        .btn-dark i {
+            font-size: 1rem;
+        }
+
+        /* HuggingFace Badge */
+        .hf-badge-wrap {
+            text-align: center;
+            margin: 1.5rem 0 2.5rem;
+        }
+
+        .hf-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 22px;
+            background: var(--color-bg-alt);
+            border: 1px solid var(--color-border);
+            border-radius: 50px;
+            font-size: 0.9rem;
+            color: var(--color-text-secondary);
+            font-weight: 500;
+            transition: all var(--transition);
+        }
+
+        .hf-badge:hover {
+            border-color: var(--color-primary);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .hf-count {
+            font-weight: 700;
+            font-size: 1.05rem;
+            color: var(--color-text);
+        }
+
+        /* Announcements */
+        .announcements {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .announcement {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            color: var(--color-text-secondary);
+        }
+
+        .tag-new {
+            display: inline-block;
+            padding: 2px 8px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: white;
+            background: var(--color-danger);
+            border-radius: 4px;
+        }
+
+        /* ============================================
+           SECTION HEADINGS
+           ============================================ */
+        .section-heading {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .section-heading h2 {
+            font-family: var(--font-sans);
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--color-text);
+            letter-spacing: -0.03em;
+            margin-bottom: 0.5rem;
+            position: relative;
+            display: inline-block;
+        }
+
+        .section-heading h2::after {
+            content: '';
+            display: block;
+            width: 40px;
+            height: 3px;
+            background: var(--color-primary);
+            margin: 10px auto 0;
+            border-radius: 2px;
+        }
+
+        .section-heading p {
+            font-size: 1.05rem;
+            color: var(--color-text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* ============================================
+           FIGURE / IMAGE CONTAINERS
+           ============================================ */
+        .figure-card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border-light);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            transition: box-shadow var(--transition);
+        }
+
+        .figure-card:hover {
+            box-shadow: var(--shadow-lg);
+        }
+
+        .figure-card .figure-img {
+            padding: 16px;
+        }
+
+        .figure-card img {
+            border-radius: var(--radius-md);
+        }
+
+        .figure-caption {
+            font-size: 0.95rem;
+            color: var(--color-text-secondary);
+            text-align: center;
+            line-height: 1.65;
+            padding: 1.25rem 2rem 1.75rem;
+            max-width: 850px;
+            margin: 0 auto;
+        }
+
+        .figure-caption strong {
+            color: var(--color-text);
+            font-weight: 600;
+        }
+
+        .highlight-text {
+            color: var(--color-primary);
+            font-weight: 600;
+        }
+
+        .underline-gold {
+            border-bottom: 2px solid #eab308;
+            padding-bottom: 1px;
+        }
+
+        .underline-dashed {
+            border-bottom: 2px dashed #9ca3af;
+            padding-bottom: 1px;
+        }
+
+        /* ============================================
+           CONTRIBUTIONS / FEATURE CARDS
+           ============================================ */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 20px;
+        }
+
+        .feature-card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border-light);
+            border-radius: var(--radius-lg);
+            padding: 2rem 1.75rem;
+            transition: all var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.4s ease;
+        }
+
+        .feature-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .feature-card:hover {
+            border-color: transparent;
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-4px);
+        }
+
+        .card-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-md);
+            background: var(--color-primary-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--color-primary);
+            font-size: 1.2rem;
+            margin-bottom: 1.25rem;
+            transition: all var(--transition);
+        }
+
+        .feature-card:hover .card-icon {
+            background: var(--color-primary);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .feature-card h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--color-text);
+            margin-bottom: 0.75rem;
+            letter-spacing: -0.01em;
+        }
+
+        .feature-card p {
+            font-size: 0.92rem;
+            color: var(--color-text-secondary);
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        /* ============================================
+           ABSTRACT
+           ============================================ */
+        .abstract-block {
+            background: var(--color-bg-alt);
+            border-radius: var(--radius-xl);
+            padding: 3rem 3.5rem;
+            border: 1px solid var(--color-border-light);
+        }
+
+        .abstract-text {
+            font-size: 1.05rem;
+            color: #374151;
+            text-align: justify;
+            line-height: 1.8;
+        }
+
+        .abstract-text p {
+            margin-bottom: 1.25rem;
+        }
+
+        .abstract-text p:last-child {
+            margin-bottom: 0;
+        }
+
+        .drop-cap {
+            float: left;
+            font-family: var(--font-serif);
+            font-size: 3.8rem;
+            line-height: 0.75;
+            margin: 6px 14px 0 0;
+            color: var(--color-primary);
+            font-weight: 700;
+        }
+
+        /* ============================================
+           STATISTICS GRID
+           ============================================ */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        .stat-card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border-light);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            transition: all var(--transition);
+        }
+
+        .stat-card:hover {
+            box-shadow: var(--shadow-md);
+        }
+
+        .stat-card .stat-img {
+            padding: 12px;
+        }
+
+        .stat-card img {
+            border-radius: var(--radius-sm);
+        }
+
+        .stat-label {
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--color-text-secondary);
+            padding: 8px 0 14px;
+            letter-spacing: -0.01em;
+        }
+
+        /* ============================================
+           TABLES
+           ============================================ */
+        .table-section-title {
+            text-align: center;
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--color-text);
+            margin-bottom: 1.25rem;
+            letter-spacing: -0.02em;
+        }
+
+        .table-card {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            margin-bottom: 2rem;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: var(--font-sans);
+            font-size: 0.84rem;
+            white-space: nowrap;
+        }
+
+        thead {
+            background: var(--color-bg-alt);
+        }
+
+        th {
+            font-weight: 600;
+            color: var(--color-text);
+            padding: 12px 16px;
+            text-align: center;
+            border-bottom: 2px solid var(--color-border);
+            font-size: 0.8rem;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+
+        td {
+            padding: 10px 16px;
+            text-align: center;
+            border-bottom: 1px solid var(--color-border-light);
+            color: var(--color-text);
+            font-size: 0.84rem;
+            transition: background var(--transition);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:hover td {
+            background: rgba(37, 99, 235, 0.03);
+        }
+
+        td.dataset-col {
+            font-weight: 700;
+            background: var(--color-bg-alt);
+            border-right: 2px solid var(--color-border);
+            text-align: center;
+            vertical-align: middle;
+            letter-spacing: -0.01em;
+        }
+
+        td.model-col {
+            text-align: left;
+            padding-left: 20px;
+        }
+
+        td.row-header {
+            font-weight: 600;
+            text-align: left;
+            padding-left: 20px;
+        }
+
+        tr.ours-row td {
+            background: rgba(37, 99, 235, 0.04);
+            font-weight: 500;
+        }
+
+        tr.ours-row:hover td {
+            background: rgba(37, 99, 235, 0.07);
+        }
+
+        .best {
+            color: var(--color-success);
+            font-weight: 700;
+        }
+
+        .second-best {
+            color: var(--color-primary);
+            font-weight: 600;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+            text-decoration-thickness: 2px;
+        }
+
+        /* ============================================
+           MAGNIFIER
+           ============================================ */
+        .magnifier-container {
+            position: relative;
+            cursor: none;
+        }
+
+        .magnifier-glass {
+            position: absolute;
+            border: 3px solid white;
+            border-radius: 50%;
+            cursor: none;
+            width: 160px;
+            height: 160px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.25), inset 0 0 0 1px rgba(0,0,0,0.1);
+            background-repeat: no-repeat;
+            background-color: rgba(255, 255, 255, 0.95);
+            pointer-events: none;
+            display: none;
+            z-index: 10;
+        }
+
+        /* ============================================
+           BIBTEX
+           ============================================ */
+        .bibtex-block {
+            position: relative;
+            background: #1e1e2e;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .bibtex-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 20px;
+            background: rgba(255,255,255,0.04);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .bibtex-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: rgba(255,255,255,0.4);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .copy-btn {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.6);
+            padding: 5px 14px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 0.78rem;
+            font-family: var(--font-sans);
+            font-weight: 500;
+            transition: all var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .copy-btn:hover {
+            background: rgba(255,255,255,0.15);
+            color: white;
+        }
+
+        pre {
+            padding: 20px 24px;
+            margin: 0;
+            color: #cdd6f4;
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            overflow-x: auto;
+            line-height: 1.6;
+        }
+
+        /* ============================================
+           FOOTER
+           ============================================ */
+        .site-footer {
+            margin-top: 8rem;
+            border-top: 1px solid var(--color-border-light);
+            background: var(--color-bg-alt);
+        }
+
+        .footer-inner {
+            max-width: var(--max-width);
+            margin: 0 auto;
+            padding: 2.5rem 2rem;
+            text-align: center;
+        }
+
+        .footer-inner p {
+            font-size: 0.85rem;
+            color: var(--color-text-muted);
+            margin: 0;
+            line-height: 1.6;
+        }
+
+        .footer-inner a {
+            color: var(--color-text-secondary);
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        .footer-inner a:hover {
+            color: var(--color-primary);
+        }
+
+        /* ============================================
+           DIVIDERS / SECTION SEPARATORS
+           ============================================ */
+        .section-divider {
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--color-border), transparent);
+            margin: var(--section-gap) 0;
+        }
+
+        /* ============================================
+           RESPONSIVE
+           ============================================ */
+        @media (max-width: 768px) {
+            :root {
+                --section-gap: 4rem;
+            }
+
+            .site-nav {
+                display: none;
+            }
+
+            .hero-title {
+                font-size: 2rem;
+            }
+
+            .hero-subtitle {
+                font-size: 1.1rem;
+            }
+
+            .card-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .abstract-block {
+                padding: 2rem 1.5rem;
+            }
+
+            .institution-logos {
+                flex-direction: column;
+                gap: 24px;
+            }
+
+            .institution-logos img {
+                height: 48px;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .figure-caption {
+                padding: 1rem 1.5rem 1.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .page-container {
+                padding: 0 1rem;
+            }
+
+            .hero-title {
+                font-size: 1.7rem;
+            }
+
+            .author-name {
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================
+         NAVIGATION
+         ============================================ -->
+    <nav class="site-nav">
+        <div class="nav-inner">
+            <a href="#contributions" class="nav-link">Contributions</a>
+            <a href="#abstract" class="nav-link">Abstract</a>
+            <a href="#method" class="nav-link">Framework</a>
+            <a href="#dataset" class="nav-link">Dataset</a>
+            <a href="#results" class="nav-link">Results</a>
+            <a href="#bibtex" class="nav-link">Citation</a>
+        </div>
+    </nav>
+
+    <div class="page-container">
+
+        <!-- ============================================
+             HERO / HEADER
+             ============================================ -->
+        <header class="hero reveal">
+
+            <div class="conference-pill">
+                <i class="fas fa-award"></i> Accepted at ICDAR 2026
+            </div>
+
+            <div class="conf-logo-wrap">
+                <img src="./static/images/icdar26-logo-transparent.png" alt="ICDAR 2026" class="conf-logo">
+            </div>
+
+            <h1 class="hero-title">VLM-Math</h1>
+            <div class="hero-subtitle">Can VLMs Understand Handwritten Mathematical Documents?</div>
+
+            <div class="author-list">
+                <span class="author-name">
+                    <a href="https://www.linkedin.com/in/shree-mitra-344216196/" target="_blank">Shree Mitra</a>
+                </span>
+                <span class="author-name">
+                    <a href="https://www.linkedin.com/in/ajoy-mondal/?originalSubdomain=in" target="_blank">Ajoy Mondal</a>
+                </span>
+                <span class="author-name">
+                    <a href="https://scholar.google.com/citations?user=U9dH-DoAAAAJ&hl=en" target="_blank">C.V. Jawahar</a>
+                </span>
+            </div>
+
+            <div class="affiliation">CVIT, IIIT Hyderabad</div>
+
+            <div class="institution-logos">
+                <a href="https://iiit.ac.in/" target="_blank"><img src="./static/images/IIIT_Hyderabad_Logo-e1655116937986.jpg" alt="IIIT Hyderabad"></a>
+                <a href="https://cvit.iiit.ac.in/" target="_blank"><img src="./static/images/hello_cvit.png" alt="CVIT"></a>
+            </div>
+
+            <div class="action-buttons">
+                <a href="./static/paper/vlm-math-icdar2026.pdf" class="btn btn-dark" target="_blank">
+                    <i class="fas fa-file-pdf"></i> Paper
+                </a>
+                <a href="https://vlmmath.github.io/" class="btn btn-dark" target="_blank">
+                    <i class="fab fa-github"></i> Code &amp; Resources
+                </a>
+                <a href="https://vlmmath.github.io/supplementary/" class="btn btn-dark" target="_blank">
+                    <i class="far fa-file-alt"></i> Supplementary
+                </a>
+            </div>
+
+            <div class="announcements">
+                <div class="announcement">
+                    <span class="tag-new">New</span>
+                    <span><strong>VLM-Math</strong> accepted to ICDAR 2026</span>
+                </div>
+                <div class="announcement">
+                    <span class="tag-new">New</span>
+                    <span>Code, VLM-Math-100 dataset, and evaluation pipeline released</span>
+                </div>
+            </div>
+
+        </header>
+
+        <!-- ============================================
+             TEASER
+             ============================================ -->
+        <section class="reveal">
+            <div class="figure-card">
+                <div class="figure-img">
+                    <img src="./static/images/framework-overview.png" alt="VLM-Math Framework Overview: five-stage pipeline with six-pass post-processing and LLM-as-a-Judge evaluation">
+                </div>
+                <div class="figure-caption">
+                    <strong>The VLM-Math Framework.</strong> A handwritten mathematical document is processed by a VLM to generate raw LaTeX, symbol predictions, and step-level representations. A <span class="underline-gold">six-pass post-processing pipeline</span> performs syntax validation, structural correction, and algebraic consistency checking. A Judge LLM then evaluates <span class="underline-dashed">logical ordering, semantic correctness, and step validity</span>, and the resulting diagnostics drive an adaptive tutoring module with personalized hints.
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================
+             KEY CONTRIBUTIONS
+             ============================================ -->
+        <section id="contributions">
+            <div class="section-heading reveal">
+                <h2>Key Contributions</h2>
+            </div>
+
+            <div class="card-grid">
+                <div class="feature-card reveal reveal-delay-1">
+                    <div class="card-icon"><i class="fas fa-sitemap"></i></div>
+                    <h3>Multi-Dimensional Evaluation</h3>
+                    <p>A <strong>five-stage interpretable pipeline</strong> spanning structural comprehension, semantic preservation, reasoning fidelity, and educational viability, with Kendall's τ alongside absolute order accuracy for logical coherence.</p>
+                </div>
+                <div class="feature-card reveal reveal-delay-2">
+                    <div class="card-icon"><i class="fas fa-layer-group"></i></div>
+                    <h3>Six-Pass Post-Processing</h3>
+                    <p>A structured pipeline for syntax validation, context-sensitive symbol disambiguation, and SymPy-based algebraic verification, improving transcription robustness by <strong>+7–8% BLEU-4</strong> and <strong>+4–6% Symbol F1</strong>.</p>
+                </div>
+                <div class="feature-card reveal reveal-delay-3">
+                    <div class="card-icon"><i class="fas fa-gavel"></i></div>
+                    <h3>LLM-as-a-Judge</h3>
+                    <p>A structured semantic evaluation protocol scoring six dimensions of understanding, with explicit hallucination-rate monitoring and Krippendorff's α reliability analysis.</p>
+                </div>
+                <div class="feature-card reveal reveal-delay-3">
+                    <div class="card-icon"><i class="fas fa-chalkboard-teacher"></i></div>
+                    <h3>Adaptive Tutoring</h3>
+                    <p>An educational feedback component generating progressive hints, personalized error explanations, and targeted practice problems grounded in detected error patterns.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================
+             ABSTRACT
+             ============================================ -->
+        <section id="abstract">
+            <div class="section-heading reveal">
+                <h2>Abstract</h2>
+            </div>
+
+            <div class="abstract-block reveal">
+                <div class="abstract-text">
+                    <p>
+                        <span class="drop-cap">V</span>ision Language Models (VLMs) offer strong surface-level visual understanding. However, current benchmarks do not assess whether these models truly grasp mathematical documents or multi-step derivations. We introduce <strong>VLM-Math</strong>, a model-agnostic diagnostic framework that breaks down mathematical document understanding into four measurable dimensions: structural comprehension, semantic preservation, reasoning fidelity, and educational viability. The proposed framework uses a five-stage interpretable pipeline: OCR extraction, logical ordering, step-by-step explanation, error detection, and pedagogical feedback.
+                    </p>
+                    <p>
+                        To bridge transcription and understanding, we propose a six-pass post-processing module. We also add an LLM-as-a-Judge semantic evaluation protocol with explicit hallucination-rate monitoring and an adaptive tutoring component. Order quality is evaluated using both absolute-position accuracy and Kendall's τ rank correlation. Evaluations on <strong>VLM-Math-100</strong> with domain-stratified and bootstrap-validated results show a recurring pattern: models achieve high surface fidelity but much weaker performance in semantic consistency and step-level coherence, revealing a significant gap between confidence and actual accuracy.
+                    </p>
+                    <p>
+                        VLM-Math serves as a scaffold diagnostic benchmark that measures capability ceilings through staged prompting rather than monolithic end-to-end deployment, and provides detailed, stage-wise diagnostics to advance reliable and pedagogically useful mathematical reasoning in multi-modal systems.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================
+             DATASET ANALYSIS
+             ============================================ -->
+        <section id="dataset">
+            <div class="section-heading reveal">
+                <h2>Dataset: VLM-Math-100</h2>
+                <p>A curated set of 100 handwritten multi-step mathematical pages spanning algebra, calculus, trigonometry, and linear algebra.</p>
+            </div>
+
+            <div class="stats-grid reveal">
+                <div class="stat-card">
+                    <div class="stat-img">
+                        <img src="./static/images/domain-distribution.png" alt="Domain Distribution across Algebra, Calculus, Trigonometry, and Linear Algebra">
+                    </div>
+                    <div class="stat-label">Domain Distribution</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-img">
+                        <img src="./static/images/difficulty-distribution.png" alt="Difficulty Distribution: Easy, Medium, Hard">
+                    </div>
+                    <div class="stat-label">Difficulty Distribution</div>
+                </div>
+            </div>
+
+            <div class="figure-caption reveal" style="margin-top: 1.5rem;">
+                <strong>Dataset Statistics.</strong> VLM-Math-100 covers algebra, calculus (differentiation and integration), trigonometry, and linear algebra, with a difficulty split of easy (30%), medium (45%), and hard (25%) samples, averaging <strong>μ = 12.3</strong> equation steps per page. Each sample includes verified ground-truth LaTeX, correct step ordering, step-level explanations, error annotations, and domain metadata, all manually reviewed and symbolically verified with SymPy.
+            </div>
+        </section>
+
+        <!-- ============================================
+             METHOD
+             ============================================ -->
+        <section id="method">
+            <div class="section-heading reveal">
+                <h2>Five-Stage Interpretable Pipeline</h2>
+                <p>Rather than treating handwritten mathematical understanding as a monolithic image-to-LaTeX task, VLM-Math decomposes it into five sequential, interpretable stages.</p>
+            </div>
+
+            <div class="card-grid reveal" style="margin-bottom: 2.5rem;">
+                <div class="feature-card">
+                    <div class="card-icon"><i class="fas fa-camera"></i></div>
+                    <h3>1. OCR Extraction</h3>
+                    <p>Converts visible handwritten mathematics into LaTeX, evaluated using BLEU, normalized edit distance, and symbol-level P/R/F1.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="card-icon"><i class="fas fa-sort-numeric-down"></i></div>
+                    <h3>2. Logical Ordering</h3>
+                    <p>Orders derivation steps as the author intended, handling non-linear layouts such as margin equations and flow arrows.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="card-icon"><i class="fas fa-comment-dots"></i></div>
+                    <h3>3. Step Explanation</h3>
+                    <p>Produces a natural-language explanation for each derivation step, judged for faithfulness to the underlying operation.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="card-icon"><i class="fas fa-bug"></i></div>
+                    <h3>4. Error Detection</h3>
+                    <p>Identifies algebraic and logical errors — sign errors, invalid simplifications, unsupported transformations — verified with SymPy.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="card-icon"><i class="fas fa-graduation-cap"></i></div>
+                    <h3>5. Pedagogical Feedback</h3>
+                    <p>Produces targeted hints and instructional feedback derived from detected errors, encouraging independent correction.</p>
+                </div>
+            </div>
+
+            <div class="figure-card reveal">
+                <div class="figure-img">
+                    <img src="./static/images/framework-overview.png" alt="Six-pass post-processing pipeline and evaluation architecture">
+                </div>
+                <div class="figure-caption">
+                    <strong>Six-Pass Post-Processing.</strong> Raw VLM output is refined through syntax validation, symbol disambiguation, structural validation, algebraic consistency checking (via SymPy), cross-step verification, and confidence recalibration — before being passed to the Judge LLM for semantic evaluation and the adaptive tutoring module for feedback generation.
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================
+             RESULTS
+             ============================================ -->
+        <section id="results">
+            <div class="section-heading reveal">
+                <h2>Quantitative Results</h2>
+                <p>Evaluated on VLM-Math-100 using our five-stage pipeline (OCR → Ordering → Explanation → Error Detection → Feedback).</p>
+            </div>
+
+            <!-- Main Results Table -->
+            <div class="reveal">
+                <h3 class="table-section-title">Comprehensive VLM Comparison</h3>
+                <div class="table-card">
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Model</th>
+                                    <th>BLEU-1↑</th>
+                                    <th>BLEU-4↑</th>
+                                    <th>NED↓</th>
+                                    <th>Symbol F1↑</th>
+                                    <th>Order Acc.↑</th>
+                                    <th>Kendall's τ↑</th>
+                                    <th>Step Corr.↑</th>
+                                    <th>Overall↑</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="model-col">Phi-3.5-Vision</td>
+                                    <td>0.5923</td>
+                                    <td>0.4489</td>
+                                    <td>0.5034</td>
+                                    <td>0.6689</td>
+                                    <td>0.0521</td>
+                                    <td>0.1234</td>
+                                    <td>0.0417</td>
+                                    <td>0.4389</td>
+                                </tr>
+                                <tr>
+                                    <td class="model-col">LLaVA-v1.6-34B</td>
+                                    <td>0.6434</td>
+                                    <td>0.5012</td>
+                                    <td>0.4689</td>
+                                    <td>0.7012</td>
+                                    <td>0.0938</td>
+                                    <td>0.1823</td>
+                                    <td>0.1563</td>
+                                    <td>0.4856</td>
+                                </tr>
+                                <tr>
+                                    <td class="model-col">InternVL2.5-8B</td>
+                                    <td>0.6945</td>
+                                    <td>0.5612</td>
+                                    <td>0.4256</td>
+                                    <td>0.7223</td>
+                                    <td>0.1354</td>
+                                    <td>0.2456</td>
+                                    <td>0.0729</td>
+                                    <td>0.4989</td>
+                                </tr>
+                                <tr>
+                                    <td class="model-col">Qwen2.5-VL-7B</td>
+                                    <td>0.7178</td>
+                                    <td>0.5856</td>
+                                    <td>0.4067</td>
+                                    <td>0.7345</td>
+                                    <td>0.1563</td>
+                                    <td>0.2789</td>
+                                    <td>0.1354</td>
+                                    <td>0.5147</td>
+                                </tr>
+                                <tr>
+                                    <td class="model-col">Ministral-3-14B</td>
+                                    <td>0.6789</td>
+                                    <td>0.5442</td>
+                                    <td>0.4389</td>
+                                    <td>0.7267</td>
+                                    <td>0.1042</td>
+                                    <td>0.2134</td>
+                                    <td>0.2083</td>
+                                    <td>0.5248</td>
+                                </tr>
+                                <tr>
+                                    <td class="model-col">InternVL3-14B</td>
+                                    <td>0.7698</td>
+                                    <td>0.6487</td>
+                                    <td>0.3712</td>
+                                    <td>0.7563</td>
+                                    <td>0.2396</td>
+                                    <td>0.3678</td>
+                                    <td>0.0208</td>
+                                    <td>0.5412</td>
+                                </tr>
+                                <tr class="ours-row">
+                                    <td class="model-col"><strong>Qwen3-VL-8B-Instruct ⋆</strong></td>
+                                    <td><strong>0.7856</strong></td>
+                                    <td><strong>0.6641</strong></td>
+                                    <td><strong>0.3523</strong></td>
+                                    <td><strong>0.7634</strong></td>
+                                    <td><strong>0.2813</strong></td>
+                                    <td><strong>0.4156</strong></td>
+                                    <td><strong>0.1979</strong></td>
+                                    <td class="second-best">0.5617</td>
+                                </tr>
+                                <tr>
+                                    <td class="model-col">Gemini-3.0-Flash</td>
+                                    <td>0.8078</td>
+                                    <td>0.6878</td>
+                                    <td>0.3123</td>
+                                    <td>0.7834</td>
+                                    <td>0.3542</td>
+                                    <td>0.5134</td>
+                                    <td>0.2708</td>
+                                    <td>0.6156</td>
+                                </tr>
+                                <tr>
+                                    <td class="model-col">GPT-4.1</td>
+                                    <td>0.8289</td>
+                                    <td>0.7023</td>
+                                    <td class="best">0.2689</td>
+                                    <td>0.7998</td>
+                                    <td>0.3958</td>
+                                    <td>0.5712</td>
+                                    <td>0.3125</td>
+                                    <td class="second-best">0.6345</td>
+                                </tr>
+                                <tr class="ours-row">
+                                    <td class="model-col"><strong>Gemini-3.0-Pro</strong></td>
+                                    <td class="best">0.8412</td>
+                                    <td class="best">0.7234</td>
+                                    <td class="second-best">0.2945</td>
+                                    <td class="best">0.8156</td>
+                                    <td class="best">0.4583</td>
+                                    <td class="best">0.6234</td>
+                                    <td class="best">0.3542</td>
+                                    <td class="best">0.6589</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Domain-Stratified Table -->
+            <div class="reveal" style="margin-top: 3rem;">
+                <h3 class="table-section-title">Domain-Stratified Symbol F1</h3>
+                <div class="table-card">
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="text-align: left;">Model</th>
+                                    <th>Algebra↑</th>
+                                    <th>Calculus↑</th>
+                                    <th>Trigonometry↑</th>
+                                    <th>Linear Algebra↑</th>
+                                    <th>Δ (max−min)↓</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="ours-row">
+                                    <td class="row-header"><strong>Qwen3-VL-8B-Instruct ⋆</strong></td>
+                                    <td>.7823</td>
+                                    <td>.6978</td>
+                                    <td>.7534</td>
+                                    <td>.6823</td>
+                                    <td>.1000</td>
+                                </tr>
+                                <tr>
+                                    <td class="row-header">InternVL3-14B</td>
+                                    <td>.7612</td>
+                                    <td>.6756</td>
+                                    <td>.7312</td>
+                                    <td>.6534</td>
+                                    <td>.1078</td>
+                                </tr>
+                                <tr>
+                                    <td class="row-header">Gemini-3.0-Flash</td>
+                                    <td>.8012</td>
+                                    <td>.7534</td>
+                                    <td>.7823</td>
+                                    <td>.7867</td>
+                                    <td class="second-best">.0478</td>
+                                </tr>
+                                <tr>
+                                    <td class="row-header">GPT-4.1</td>
+                                    <td class="second-best">.8234</td>
+                                    <td class="second-best">.7745</td>
+                                    <td class="second-best">.8034</td>
+                                    <td>.7612</td>
+                                    <td>.0622</td>
+                                </tr>
+                                <tr class="ours-row">
+                                    <td class="row-header" style="color: var(--color-primary); font-weight: 700;">Gemini-3.0-Pro</td>
+                                    <td class="best">.8523</td>
+                                    <td class="best">.8012</td>
+                                    <td class="best">.8289</td>
+                                    <td class="best">.7834</td>
+                                    <td class="best">.0689 &nbsp;<span style="opacity:0.6;font-size:0.85em;">(GPT-4.1 lowest overall)</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="figure-caption">
+                    <strong>Domain-Stratified Symbol F1.</strong> Algebra is consistently the easiest domain, while Calculus shows the largest drop due to complex integral and differential notation. Δ (max−min) measures cross-domain consistency (smaller is more consistent); Gemini-3.0-Flash and GPT-4.1 are the most consistent across domains despite not always scoring highest.
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================
+             QUALITATIVE RESULTS
+             ============================================ -->
+        <section id="qual-results">
+            <div class="section-heading reveal">
+                <h2>Dataset Samples</h2>
+            </div>
+
+            <div class="figure-card reveal">
+                <div class="figure-img" style="position: relative;">
+                    <div class="magnifier-container" id="magnifier-container">
+                        <div class="magnifier-glass" id="glass"></div>
+                        <img id="result-image" src="./static/images/vlm-math-100-samples.png" alt="Representative samples from the VLM-Math-100 dataset" style="width: 100%; border-radius: var(--radius-md);">
+                    </div>
+                </div>
+                <div class="figure-caption">
+                    <strong><i class="fas fa-search" style="opacity: 0.5;"></i> Hover to inspect.</strong> Representative samples from VLM-Math-100, illustrating varying <span class="highlight-text">handwriting styles</span>, <span class="highlight-text">step-wise reasoning structures</span>, and <span class="highlight-text">problem complexities</span> designed to evaluate symbol recognition, structural understanding, multi-step logical coherence, and error detection.
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================
+             CITATION
+             ============================================ -->
+        <section id="bibtex">
+            <div class="section-heading reveal">
+                <h2>Citation</h2>
+                <p>If you find this work useful, please consider citing our paper.</p>
+            </div>
+
+            <div class="bibtex-block reveal">
+                <div class="bibtex-header">
+                    <span class="bibtex-label">BibTeX</span>
+                    <button class="copy-btn" onclick="copyBibtex()">
+                        <i class="far fa-copy"></i> Copy
+                    </button>
+                </div>
+                <pre><code id="bibtex-text">@inproceedings{mitra2026vlmmath,
+  author    = {Mitra, Shree and Mondal, Ajoy and Jawahar, C.V.},
+  title     = {Can VLMs Understand Handwritten Mathematical Documents?},
+  booktitle = {International Conference on Document Analysis and Recognition (ICDAR)},
+  year      = {2026},
+}</code></pre>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- ============================================
+         FOOTER
+         ============================================ -->
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <p>
+                This website is adapted from <a href="https://github.com/nerfies/nerfies.github.io" target="_blank">Nerfies</a>, licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0 License</a>.
+            </p>
+        </div>
+    </footer>
+
+    <!-- ============================================
+         SCRIPTS
+         ============================================ -->
+    <script>
+        // --- Scroll Reveal Animations ---
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    revealObserver.unobserve(entry.target);
+                }
+            });
+        }, {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.08
+        });
+
+        document.querySelectorAll('.reveal').forEach(el => {
+            revealObserver.observe(el);
+        });
+
+        // --- Magnifier Effect ---
+        const glass = document.getElementById('glass');
+        const resultImg = document.getElementById('result-image');
+        const zoomLevel = 2;
+
+        resultImg.parentElement.addEventListener('mousemove', function(e) {
+            glass.style.display = 'block';
+            const rect = resultImg.getBoundingClientRect();
+            let x = e.clientX - rect.left;
+            let y = e.clientY - rect.top;
+
+            x = Math.max(0, Math.min(x, rect.width));
+            y = Math.max(0, Math.min(y, rect.height));
+
+            const glassSize = 160;
+            glass.style.left = (x - glassSize / 2) + 'px';
+            glass.style.top = (y - glassSize / 2) + 'px';
+
+            glass.style.backgroundImage = "url('" + resultImg.src + "')";
+            glass.style.backgroundSize = (rect.width * zoomLevel) + 'px ' + (rect.height * zoomLevel) + 'px';
+            glass.style.backgroundPosition = '-' + ((x * zoomLevel) - glassSize / 2) + 'px -' + ((y * zoomLevel) - glassSize / 2) + 'px';
+        });
+
+        resultImg.parentElement.addEventListener('mouseleave', function() {
+            glass.style.display = 'none';
+        });
+
+        // --- Copy BibTeX ---
+        function copyBibtex() {
+            const text = document.getElementById('bibtex-text').innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = document.querySelector('.copy-btn');
+                btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                btn.style.color = '#a6e3a1';
+                setTimeout(() => {
+                    btn.innerHTML = '<i class="far fa-copy"></i> Copy';
+                    btn.style.color = '';
+                }, 2000);
+            });
+        }
+
+        // --- Active Nav Link Highlighting ---
+        const sections = document.querySelectorAll('section[id]');
+        const navLinks = document.querySelectorAll('.nav-link');
+
+        const navObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    navLinks.forEach(link => {
+                        link.style.color = '';
+                        link.style.background = '';
+                    });
+                    const activeLink = document.querySelector('.nav-link[href="#' + entry.target.id + '"]');
+                    if (activeLink) {
+                        activeLink.style.color = 'var(--color-primary)';
+                        activeLink.style.background = 'var(--color-primary-bg)';
+                    }
+                }
+            });
+        }, {
+            rootMargin: '-30% 0px -70% 0px'
+        });
+
+        sections.forEach(section => navObserver.observe(section));
+    </script>
+
+</body>
+</html>
